@@ -6,9 +6,6 @@ instructions, locked and unlocked skills, tool-restricted subagents, safety and 
 hooks, a handoff protocol, and an experiment convention. Works for **Claude Code** and
 **Codex** from one set of files; Cursor, Copilot and OpenCode read `AGENTS.md` too.
 
-Inspired by Tech With Tim's *Claude Code: The Advanced Guide* (subagents, locked skills,
-hooks, worktrees, headless mode, checkpoints, session naming), made cross-agent.
-
 ## Start a new project from it
 
 ```bash
