@@ -1,4 +1,4 @@
-# proj_harness — cross-agent harness template
+# yoke — cross-agent harness template
 .PHONY: setup check doctor new clean-links
 
 SHELL := /bin/bash

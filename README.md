@@ -1,6 +1,7 @@
-# proj_harness
+# yoke
 
-A template repo that gives every coding agent the same harness on day one: shared
+A yoke is the harness that couples two draft animals so they pull together. This one couples
+Claude Code and Codex. It is a template repo that gives every coding agent the same harness on day one: shared
 instructions, locked and unlocked skills, tool-restricted subagents, safety and formatting
 hooks, a handoff protocol, and an experiment convention. Works for **Claude Code** and
 **Codex** from one set of files; Cursor, Copilot and OpenCode read `AGENTS.md` too.

@@ -7,7 +7,7 @@ directly. Put rules here, not in a tool-specific file, unless they only make sen
 ## What this repo is
 
 <!-- One paragraph. Replace when you start a project from this template. -->
-A project started from the `proj_harness` template. The template gives every coding agent the
+A project started from the `yoke` template. The template gives every coding agent the
 same subagents, skills, hooks and conventions so experiments start on day one instead of day
 three.
 

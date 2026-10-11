@@ -19,6 +19,6 @@ printf '# Decisions\n\nDate | Problem | Approach and why | Alternatives rejected
 sed -i '' "s/^A project started from the \`proj_harness\` template\./Project: $name. (Replace this paragraph.)/" AGENTS.md 2>/dev/null || true
 git init -q -b main
 make setup >/dev/null
-git add -A && git commit -q -m "Bootstrap $name from proj_harness template"
+git add -A && git commit -q -m "Bootstrap $name from yoke template"
 echo "created $target"
 echo "next: cd $target && claude   (or: codex, then accept the trust prompt so .codex/ loads)"
