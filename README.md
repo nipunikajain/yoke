@@ -51,3 +51,7 @@ See [docs/cheatsheet.md](docs/cheatsheet.md) for the full Claude-vs-Codex comman
 
 | Technique | Date | Result | Verdict | Link |
 | :- | :- | :- | :- | :- |
+
+## License
+
+MIT. Copy it, fork it, make it yours.
