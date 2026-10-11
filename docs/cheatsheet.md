@@ -34,7 +34,7 @@ the docs; check `--help` before relying on them.
 | Name a session | `claude -n auth-refactor` then `claude -r auth-refactor` | not supported; use `codex resume` picker *(verify)* |
 | Branch a conversation | `/branch`, return with `/resume` | not supported; open a second `codex resume <id>` *(verify)* |
 | List loaded skills/agents | `/context`, `/skills`, `/agents`, `/hooks` | `/skills`, `/hooks`, `$skill-name` to invoke |
-| Invoke a skill | `/test-paper <link>` | `$test-paper <link>` or just describe the task |
+| Invoke a skill | `/review` | `$review` or just describe the task |
 
 ## Keeping the two in sync
 

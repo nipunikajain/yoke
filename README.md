@@ -13,15 +13,16 @@ make new NAME=my-project            # creates ../my-project, re-inits git, runs 
 cd ../my-project && claude          # or: codex   (accept the trust prompt so .codex/ loads)
 ```
 
-Then replace the first paragraph of `AGENTS.md` and fill in the hardware line in
-`.agents/skills/test-paper/SKILL.md`.
+Then replace the first paragraph of `AGENTS.md`. Private skills you don't want in the template
+belong in `~/.claude/skills/<name>/` (Claude) or `~/.agents/skills/<name>/` (Codex); both tools
+load them in every project alongside the repo's own.
 
 ## What is in the box
 
 ```
 AGENTS.md                 shared instructions (single source of truth)
 CLAUDE.md                 "@AGENTS.md" + Claude-only notes
-.agents/skills/           test-paper (locked), new-experiment, review, handoff
+.agents/skills/           new-experiment, review, handoff
 .claude/skills -> ../.agents/skills
 .claude/agents/           reviewer, debugger, verifier   (Claude)
 .codex/agents/            reviewer, debugger, verifier   (Codex, same prompts)
@@ -37,7 +38,7 @@ docs/                     cheatsheet.md (Claude vs Codex commands), decisions.md
 
 | Want to… | Do |
 | :- | :- |
-| Test a paper's claim | `/test-paper <link>` (Claude) or `$test-paper <link>` (Codex). Locked: agents never start it. |
+| Lock a skill so only you can start it | add `disable-model-invocation: true` to its frontmatter (Claude only; see the cheat sheet) |
 | Start an experiment | `/new-experiment lr-warmup "warmup helps small models"` |
 | Review before merge | `/review` (delegates to the read-only `reviewer`) |
 | Hand work to the other agent | `/handoff` writes `docs/HANDOFF.md`; the next session's start hook prints it |
