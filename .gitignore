@@ -1,0 +1,30 @@
+# agent-local state (never shared)
+CLAUDE.local.md
+AGENTS.local.md
+.claude/settings.local.json
+.claude/last-turn.log
+.codex/config.local.toml
+
+# secrets and env
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# experiment outputs (keep configs and notes, not raw artifacts)
+experiments/*/results/*.pt
+experiments/*/results/*.ckpt
+experiments/*/results/*.bin
+
+# os / editors
+.DS_Store
+.idea/
+.vscode/

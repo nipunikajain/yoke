@@ -1,0 +1,7 @@
+# Project-scoped Codex config. Codex only loads this (and .codex/hooks.json, .codex/agents/)
+# after you trust the project: run `codex` here once and accept the trust prompt.
+# Skills are discovered from .agents/skills automatically; AGENTS.md is read automatically.
+
+[agents]
+enabled = true
+max_concurrent_threads_per_session = 3

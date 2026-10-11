@@ -1,0 +1,58 @@
+# AGENTS.md — shared instructions for every coding agent
+
+This file is the single source of truth for how agents work in this repo. Claude Code loads it
+through the `@AGENTS.md` import in `CLAUDE.md`; Codex, Cursor, Copilot and OpenCode read it
+directly. Put rules here, not in a tool-specific file, unless they only make sense for one tool.
+
+## What this repo is
+
+<!-- One paragraph. Replace when you start a project from this template. -->
+A project started from the `proj_harness` template. The template gives every coding agent the
+same subagents, skills, hooks and conventions so experiments start on day one instead of day
+three.
+
+## Layout
+
+| Path | Purpose |
+| :- | :- |
+| `AGENTS.md` | These instructions (shared). `CLAUDE.md` imports it. |
+| `.agents/skills/<name>/SKILL.md` | Skills, the canonical copy. Codex reads this dir; `.claude/skills` is a symlink to it. |
+| `.claude/agents/*.md` | Claude Code subagents (reviewer, debugger, verifier). |
+| `.codex/agents/*.toml` | The same three roles for Codex. Keep the two in sync. |
+| `harness/hooks/*.sh` | Hook scripts. Shared by `.claude/settings.json` and `.codex/hooks.json`. |
+| `harness/bin/` | Helper scripts: bootstrap a new project, headless triage. |
+| `experiments/<YYYY-MM-name>/` | One folder per experiment. See `experiments/README.md`. |
+| `docs/` | Cheat sheet and notes for humans. |
+
+## Working rules
+
+1. **Plan before you touch code on anything non-trivial.** State purpose, approach and the main
+   tradeoff in three lines, then proceed. Routine fixes need no ceremony.
+2. **Delegate, don't bloat the main thread.** Use the `reviewer` for code review, the `debugger`
+   for root-causing a failure, the `verifier` for reproducing a claim or running the test suite.
+   Each returns a summary; only that summary enters the main context.
+3. **One variable per experiment.** An experiment folder holds its config, the swappable
+   component, `results/` and `notes.md`. Shared code lives outside the folder and is imported.
+4. **Never inflate results.** Report variance. A null or negative result is a finding.
+5. **The human decides spend and publication.** Do not rent compute, publish, push to a
+   remote, or install anything that executes code without an explicit instruction.
+6. **Record consequential decisions** in `docs/decisions.md`: date, problem, approach, why,
+   alternatives rejected, tradeoff. Not every edit, only the ones a future reader would ask about.
+7. **Leave a handoff** when stopping mid-task or switching agents: run the `handoff` skill. It
+   writes `docs/HANDOFF.md` with remaining tasks, context, artifact locations and acceptance
+   criteria. The next agent (Claude or Codex) reads it on session start.
+
+## Hooks that run on you
+
+- `PreToolUse` on shell commands blocks destructive patterns (`rm -rf /`, `git push --force` to
+  main, `git reset --hard`, secrets printed to stdout). If blocked, explain and propose a safer
+  command; do not work around the hook.
+- `PostToolUse` on file edits formats changed files with whatever formatter the project has
+  (`ruff`, `black`, `prettier`). Expect files to be reformatted after you write them.
+- `SessionStart` prints branch, dirty-file count, and `docs/HANDOFF.md` if present.
+
+## Conventions
+
+- Python projects: `pyproject.toml`, exact pins, `ruff` for lint and format, `pytest`.
+- Commit messages: imperative subject under 72 chars, body explains why.
+- Secrets live in `.env` (gitignored) and never in instructions, decisions or handoffs.

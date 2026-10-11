@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "matcher": "startup|resume",
+        "hooks": [ { "type": "command", "command": "\"$(git rev-parse --show-toplevel)\"/harness/hooks/session-start.sh", "statusMessage": "Loading harness state" } ] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Bash|shell",
+        "hooks": [ { "type": "command", "command": "\"$(git rev-parse --show-toplevel)\"/harness/hooks/block-dangerous.sh", "timeout": 10 } ] }
+    ],
+    "PostToolUse": [
+      { "matcher": "apply_patch|Edit|Write",
+        "hooks": [ { "type": "command", "command": "\"$(git rev-parse --show-toplevel)\"/harness/hooks/format-changed.sh", "timeout": 60 } ] }
+    ]
+  }
+}
