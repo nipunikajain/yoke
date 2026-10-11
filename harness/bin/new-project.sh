@@ -16,7 +16,7 @@ rsync -a --exclude '.git' --exclude 'experiments/*/' --exclude 'docs/HANDOFF.md'
 cd "$target"
 mkdir -p experiments docs
 printf '# Decisions\n\nDate | Problem | Approach and why | Alternatives rejected | Tradeoff\n' > docs/decisions.md
-sed -i '' "s/^A project started from the \`proj_harness\` template\./Project: $name. (Replace this paragraph.)/" AGENTS.md 2>/dev/null || true
+sed -i '' "s/^A project started from the \`yoke\` template\./Project: $name. (Replace this paragraph.)/" AGENTS.md 2>/dev/null || true
 git init -q -b main
 make setup >/dev/null
 git add -A && git commit -q -m "Bootstrap $name from yoke template"
