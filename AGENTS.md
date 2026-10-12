@@ -48,6 +48,23 @@ three.
    writes `docs/HANDOFF.md` with remaining tasks, context, artifact locations and acceptance
    criteria. The next agent (Claude or Codex) reads it on session start.
 
+## Subagent checkpoints (mandatory, not advisory)
+
+Run the named subagent at the named moment and put its result where the table says. "I ran
+the tests myself" does not satisfy a verifier checkpoint: the point is an independent run
+with its own context. If a checkpoint seems unnecessary, say so and ask; never skip silently.
+
+| Moment | Subagent | Give it | Result goes to |
+| :- | :- | :- | :- |
+| Before any commit that touches code | `reviewer` | the diff and the docs it needs | findings applied, or each one declined with a reason, in the commit body |
+| Before a milestone's walkthrough is written, and before any number lands in PLAN, README or LOG | `verifier` | the milestone's claim in one sentence, run from a clean checkout | `docs/verification/MN.md` (VERIFIED / INSPECTED table); verdict quoted in `docs/LOG.md` |
+| A failure where more than one component could be the cause, or the first fix attempt did not work | `debugger` | the exact failing command and error | root cause in `docs/LOG.md`; the fix in its own commit |
+| Session start when `docs/HANDOFF.md` exists | `verifier` | the handoff's "done and verified" claims | re-verified before any new work starts |
+
+Enforcement: the commit gate hook blocks any commit whose message names a milestone (`M1`,
+`M2`, …) unless `docs/verification/MN.md` and `docs/walkthroughs/MN-*.md` are staged. The
+owner can bypass it with `HARNESS_SKIP_GATE=1`; agents must not.
+
 ## Hooks that run on you
 
 - `PreToolUse` on shell commands blocks destructive patterns (`rm -rf /`, `git push --force` to
@@ -55,6 +72,7 @@ three.
   command; do not work around the hook.
 - `PostToolUse` on file edits formats changed files with whatever formatter the project has
   (`ruff`, `black`, `prettier`). Expect files to be reformatted after you write them.
+- `PreToolUse` on `git commit` enforces the milestone gate above.
 - `SessionStart` prints branch, dirty-file count, and `docs/HANDOFF.md` if present.
 
 ## Conventions

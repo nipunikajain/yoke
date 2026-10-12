@@ -2,7 +2,7 @@
 .PHONY: setup check doctor new clean-links
 
 SHELL := /bin/bash
-HOOKS := harness/hooks/block-dangerous.sh harness/hooks/format-changed.sh harness/hooks/session-start.sh
+HOOKS := harness/hooks/block-dangerous.sh harness/hooks/commit-gate.sh harness/hooks/format-changed.sh harness/hooks/session-start.sh
 
 ## setup: create tool symlinks and make hook scripts executable (idempotent)
 setup: clean-links
@@ -33,6 +33,10 @@ doctor:
 	  test $$? -eq 2 && echo "ok: block-dangerous blocks rm -rf /" || echo "FAIL: block-dangerous did not block"
 	@echo '{"tool_name":"Bash","tool_input":{"command":"ls -la"}}' | harness/hooks/block-dangerous.sh >/dev/null 2>&1; \
 	  test $$? -eq 0 && echo "ok: block-dangerous allows ls" || echo "FAIL: block-dangerous blocked ls"
+	@echo '{"tool_name":"Bash","tool_input":{"command":"git commit -m \"M1: bench works\""}}' | harness/hooks/commit-gate.sh >/dev/null 2>&1; \
+	  test $$? -eq 2 && echo "ok: commit-gate blocks M1 commit without verification" || echo "FAIL: commit-gate let an unverified milestone commit through"
+	@echo '{"tool_name":"Bash","tool_input":{"command":"git commit -m \"fix typo\""}}' | harness/hooks/commit-gate.sh >/dev/null 2>&1; \
+	  test $$? -eq 0 && echo "ok: commit-gate allows non-milestone commit" || echo "FAIL: commit-gate blocked a normal commit"
 	@echo '{"hook_event_name":"SessionStart","source":"startup","cwd":"'$$PWD'"}' | harness/hooks/session-start.sh
 
 ## new: bootstrap a project from this template  (make new NAME=my-project [DEST=../])

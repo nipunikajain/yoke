@@ -28,7 +28,7 @@ CLAUDE.md                 "@AGENTS.md" + Claude-only notes
 .codex/agents/            reviewer, debugger, verifier   (Codex, same prompts)
 .claude/settings.json     Claude hooks + permission allowlist
 .codex/hooks.json         Codex hooks (same scripts)
-harness/hooks/            block-dangerous.sh, format-changed.sh, session-start.sh
+harness/hooks/            block-dangerous.sh, commit-gate.sh, format-changed.sh, session-start.sh
 harness/bin/              new-project.sh, triage.sh (headless example for both agents)
 experiments/              one folder per experiment, scaffolded by /new-experiment
 docs/                     cheatsheet.md (Claude vs Codex commands), decisions.md, HANDOFF.md
@@ -41,6 +41,7 @@ docs/                     cheatsheet.md (Claude vs Codex commands), decisions.md
 | Turn a brief into a milestone plan + doc set | `/plan-project docs/BRIEF.md`. Deterministic-first milestones, numbered decisions, pre-registration, a walkthrough per milestone. Stops for your approval before writing anything. |
 | Lock a skill so only you can start it | add `disable-model-invocation: true` to its frontmatter (Claude only; see the cheat sheet) |
 | Start an experiment | `/new-experiment lr-warmup "warmup helps small models"` |
+| Prove a milestone before committing it | ask the `verifier` to reproduce the claim; it writes `docs/verification/MN.md`, which the commit gate requires |
 | Review before merge | `/review` (delegates to the read-only `reviewer`) |
 | Hand work to the other agent | `/handoff` writes `docs/HANDOFF.md`; the next session's start hook prints it |
 | Run two agents safely in parallel | `claude --worktree task-a` in one terminal, a git worktree + `codex` in another |

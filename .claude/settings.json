@@ -1,25 +1,61 @@
 {
   "permissions": {
     "allow": [
-      "Bash(git status *)", "Bash(git diff *)", "Bash(git log *)", "Bash(git branch *)",
-      "Bash(ls *)", "Bash(pytest *)", "Bash(ruff *)", "Bash(make check)", "Bash(make doctor)"
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git branch *)",
+      "Bash(ls *)",
+      "Bash(pytest *)",
+      "Bash(ruff *)",
+      "Bash(make check)",
+      "Bash(make doctor)"
     ],
     "deny": [
-      "Read(./.env)", "Read(./.env.*)"
+      "Read(./.env)",
+      "Read(./.env.*)"
     ]
   },
   "hooks": {
     "SessionStart": [
-      { "matcher": "startup|resume",
-        "hooks": [ { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/harness/hooks/session-start.sh" } ] }
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/harness/hooks/session-start.sh"
+          }
+        ]
+      }
     ],
     "PreToolUse": [
-      { "matcher": "Bash",
-        "hooks": [ { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/harness/hooks/block-dangerous.sh", "timeout": 10 } ] }
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/harness/hooks/block-dangerous.sh",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/harness/hooks/commit-gate.sh",
+            "timeout": 10
+          }
+        ]
+      }
     ],
     "PostToolUse": [
-      { "matcher": "Edit|Write|MultiEdit",
-        "hooks": [ { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/harness/hooks/format-changed.sh", "timeout": 60 } ] }
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/harness/hooks/format-changed.sh",
+            "timeout": 60
+          }
+        ]
+      }
     ]
   }
 }

@@ -20,6 +20,8 @@ Process:
 4. For experiments: confirm seeds, the resolved config, and that only one variable differs
    from baseline.
 
-Output: a table of claim | command | result | VERIFIED or INSPECTED. VERIFIED means you ran it
+Output: a table of claim | command | result | VERIFIED or INSPECTED. When the claim belongs to a
+milestone (M1, M2, …), also write that table to `docs/verification/MN.md` with the date, the
+git commit you verified against, and the exact commands; the commit gate requires it. VERIFIED means you ran it
 and saw it. INSPECTED means you read code and concluded. Never silently upgrade one to the
 other. End with what remains untested.

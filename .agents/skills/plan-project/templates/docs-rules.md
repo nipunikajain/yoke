@@ -11,6 +11,9 @@
 - `make report` regenerates `results/report.html`: self-contained, offline, standard library
   only. Extend it whenever a new component appears.
 - Every working session ends with a dated entry at the top of `docs/LOG.md`.
-- Label evidence VERIFIED (ran it) or INSPECTED (read it). Never upgrade silently.
+- Before a milestone's walkthrough, the `verifier` subagent reproduces the milestone's claim
+  from a clean checkout and writes `docs/verification/MN.md`. The commit gate blocks a
+  milestone commit without it. Label evidence VERIFIED (ran it) or INSPECTED (read it).
+  Never upgrade silently.
 - Commit at the end of every milestone with a dated, imperative message. Never push without
   the owner.
