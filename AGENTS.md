@@ -29,6 +29,10 @@ three.
 
 1. **Plan before you touch code on anything non-trivial.** State purpose, approach and the main
    tradeoff in three lines, then proceed. Routine fixes need no ceremony.
+   **A new project, a brief, or "plan this in milestones" always goes through the
+   `plan-project` skill**, which drafts `docs/PLAN.md` and stops for the owner's approval.
+   Claude Code users: run it inside plan mode for a read-only guarantee. Do not write code
+   while `docs/PLAN.md` is missing or has no approved milestones.
 2. **Delegate, don't bloat the main thread.** Use the `reviewer` for code review, the `debugger`
    for root-causing a failure, the `verifier` for reproducing a claim or running the test suite.
    Each returns a summary; only that summary enters the main context.
