@@ -22,7 +22,7 @@ load them in every project alongside the repo's own.
 ```
 AGENTS.md                 shared instructions (single source of truth)
 CLAUDE.md                 "@AGENTS.md" + Claude-only notes
-.agents/skills/           new-experiment, review, handoff
+.agents/skills/           plan-project, new-experiment, review, handoff
 .claude/skills -> ../.agents/skills
 .claude/agents/           reviewer, debugger, verifier   (Claude)
 .codex/agents/            reviewer, debugger, verifier   (Codex, same prompts)
@@ -38,6 +38,7 @@ docs/                     cheatsheet.md (Claude vs Codex commands), decisions.md
 
 | Want to… | Do |
 | :- | :- |
+| Turn a brief into a milestone plan + doc set | `/plan-project docs/BRIEF.md`. Deterministic-first milestones, numbered decisions, pre-registration, a walkthrough per milestone. Stops for your approval before writing anything. |
 | Lock a skill so only you can start it | add `disable-model-invocation: true` to its frontmatter (Claude only; see the cheat sheet) |
 | Start an experiment | `/new-experiment lr-warmup "warmup helps small models"` |
 | Review before merge | `/review` (delegates to the read-only `reviewer`) |

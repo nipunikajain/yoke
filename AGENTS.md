@@ -17,6 +17,7 @@ three.
 | :- | :- |
 | `AGENTS.md` | These instructions (shared). `CLAUDE.md` imports it. |
 | `.agents/skills/<name>/SKILL.md` | Skills, the canonical copy. Codex reads this dir; `.claude/skills` is a symlink to it. |
+| `docs/PLAN.md`, `docs/walkthroughs/` | Milestone plan and per-milestone walkthroughs, created by the `plan-project` skill. |
 | `.claude/agents/*.md` | Claude Code subagents (reviewer, debugger, verifier). |
 | `.codex/agents/*.toml` | The same three roles for Codex. Keep the two in sync. |
 | `harness/hooks/*.sh` | Hook scripts. Shared by `.claude/settings.json` and `.codex/hooks.json`. |
@@ -36,8 +37,9 @@ three.
 4. **Never inflate results.** Report variance. A null or negative result is a finding.
 5. **The human decides spend and publication.** Do not rent compute, publish, push to a
    remote, or install anything that executes code without an explicit instruction.
-6. **Record consequential decisions** in `docs/decisions.md`: date, problem, approach, why,
-   alternatives rejected, tradeoff. Not every edit, only the ones a future reader would ask about.
+6. **Record consequential decisions** as numbered D-nn entries in `docs/decisions.md`: problem,
+   approach, why, alternatives rejected, tradeoff, where. Not every edit, only the ones a
+   future reader would ask about.
 7. **Leave a handoff** when stopping mid-task or switching agents: run the `handoff` skill. It
    writes `docs/HANDOFF.md` with remaining tasks, context, artifact locations and acceptance
    criteria. The next agent (Claude or Codex) reads it on session start.

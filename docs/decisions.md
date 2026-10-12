@@ -1,6 +1,14 @@
 # Decisions
 
-Append-only. Newest at the bottom. Record consequential decisions, not every edit.
+Append-only, newest at the bottom. Numbered D-nn entries, one per consequential decision,
+each with six fields: problem, approach, why, alternatives rejected, tradeoff, where.
+Template: `.agents/skills/plan-project/templates/decision-entry.md`.
 
-| Date | Problem | Approach and why | Alternatives rejected | Tradeoff |
-| :- | :- | :- | :- | :- |
+## D-01 — <first decision>  (YYYY-MM-DD)
+
+- **Problem:**
+- **Approach:**
+- **Why:**
+- **Alternatives rejected:**
+- **Tradeoff / known limitation:**
+- **Where:**
