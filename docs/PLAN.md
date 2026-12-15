@@ -1,6 +1,6 @@
 # Plan: Yoke — remediation roadmap to the first stable release
 
-Status: APPROVED by the owner on 2026-12-15, with review changes R1–R15 folded in below.
+Status: APPROVED by the owner on 2026-12-15, with review changes R1–R20 folded in below.
 
 ## Context
 
@@ -34,6 +34,11 @@ either deterministic and tested, or described plainly as the agent's judgment.
 | R12 | Installation: immutable committed source (`git archive HEAD`), explicit distribution allowlist, full preflight before any change, permissions never broadened silently, idempotent, recoverable, preservation tested | M1 |
 | R13 | Verification: independent verifier, implementation cannot be modified while verified, simplest enforceable evidence mechanism, INSPECTED never satisfies a claim that needs execution, evidence names the exact commit | M2 |
 | R14 | Milestone consistency: PLAN status must match completion commits and valid evidence; missing trailers are detected by consistency checks; the gate validates the staged snapshot, including code in the completion commit itself | M2, M4 |
+| R16 | Claims are a structured table in this file, defined before implementation, each with ID, type, acceptance criteria and required evidence level; changes to approved claims are recorded and justified | M2 ("Claims", "Claim changes") |
+| R17 | The verifier keeps shell access; verification uses a disposable isolated checkout at the exact commit with integrity checks before and after, evidence persisted separately, limits documented, no claim that modification is prevented | M2 ("Verification") |
+| R18 | Three evidence levels, VERIFIED, RECORDED, INSPECTED; expensive runs need structured provenance and artifact integrity, not just an exit code; metrics may be recomputed from raw outputs; the gate respects each claim's required level and never upgrades | M2 ("Evidence levels") |
+| R19 | Completion commits stay restricted to `docs/` and `README.md` | M2 ("Gate") |
+| R20 | M1 accepted with its limitations after a targeted re-review of the two blocker fixes; limitations recorded as outstanding issues; no merge into main | `docs/ISSUES.md`, `docs/LOG.md` |
 | R15 | Privacy: fixtures and logs are sanitized; no credentials, raw secrets or sensitive command arguments are persisted | M3, M4 |
 
 ## Release strategy
@@ -49,10 +54,14 @@ The owner creates and pushes tags. Agents never push, publish or tag.
 
 | ID | Name | Risk | Status | Done when |
 | :- | :- | :- | :- | :- |
-| M1 | Safe installation and existing-repository adoption | No | done | `make yoke-test` passes; adoption into a populated repo changes none of its content and is a no-op the second time; bootstrap cannot copy untracked files; hooks block when `jq` is missing; walkthrough; committed |
-| M2 | Workflow and instruction correctness, including the milestone gate | No | todo | The documented flow completes end to end in a scratch project including M0; every H1 bypass and H3 false positive from the audit behaves correctly; PLAN/commit/evidence consistency check passes on this repo; walkthrough; committed |
+| M1 | Safe installation and existing-repository adoption | No | done (pre-gate) | `make yoke-test` passes; adoption into a populated repo changes none of its content and is a no-op the second time; bootstrap cannot copy untracked files; hooks block when `jq` is missing; walkthrough; committed |
+| M2 | Workflow and instruction correctness, including the milestone gate | No | in progress | The documented flow completes end to end in a scratch project including M0; every H1 bypass and H3 false positive from the audit behaves correctly; PLAN/commit/evidence consistency check passes on this repo; walkthrough; committed |
 | M3 | Reliable enforcement and hook behaviour | Codex quota (one capture run, needs approval) | todo | Every audit probe row has its intended outcome; one edit leaves other dirty files byte-identical; no doc calls the safety hook a guarantee; logs hold no command text; walkthrough; committed |
 | M4 | Testing, diagnostics, portability and release readiness | No | todo | CI green on macOS and Ubuntu from a fresh clone; `yoke-doctor` exits non-zero on a broken hook; history audit passes; walkthrough; committed |
+
+M1 was completed before the gate in M2 existed, so its status reads `done (pre-gate)`: its
+evidence is `docs/verification/M1.md` in the earlier free-form format, and the audit reports
+it without checking it.
 
 Key ordering decision: the test runner comes first so every later fix lands with a regression
 test, and the gate is rebuilt in the same milestone that rewrites the workflow it enforces.
@@ -101,46 +110,115 @@ Not in M1: the Codex payload capture (R10).
 ## M2 — Workflow and instruction correctness
 
 Findings: H1, H2, H3, H9, I1, I2, I3, I6, S1, S2, S3, K2, K3, P5 (`plan-project` half).
+Closes ISS-06.
 
-**Flow.** Implementation commits are ordinary commits. When a milestone's done-when is met,
-verification runs against that exact commit, and a separate completion commit carries the
-evidence, the walkthrough and the PLAN status change, marked with a `Milestone: MN` trailer.
+**Flow.** Implementation commits are ordinary commits. When a milestone's claims are ready to
+check, verification runs against one exact commit, and a separate completion commit carries
+the evidence, the walkthrough and the PLAN status change, marked with a `Milestone: MN`
+trailer. A completion commit may change only `docs/` and `README.md`.
 
-**Evidence mechanism (R13).** A script, not an agent's prose, produces execution evidence:
+**Claims (owner decision 1).** Each milestone's claims are a table in this file, written
+before implementation starts. A claim has a unique ID (`MN-Cn`), a type, acceptance criteria
+and the evidence level it requires. Changing or removing a claim row needs a new row in the
+"Claim changes" table in the same commit; the gate and the audit enforce that. Adding a claim
+needs no ledger row.
 
-- Each milestone lists its claims in `docs/PLAN.md` with a kind: `run` (a command that must
-  exit 0) or `read` (a claim checked by reading).
-- `harness/bin/verify.sh MN` refuses a dirty tree, checks out `HEAD` into a detached temporary
-  worktree, runs each `run` command there, and fails if any tracked file in that worktree
-  changed. It writes `docs/verification/MN.md` with `Verified-Commit: <full sha>` and one row
-  per claim: command, exit code, VERIFIED or FAILED. It stores exit codes, not output (R15).
-- The verifier subagent stays independent and keeps its current tool list: it decides whether
-  the listed commands actually prove the claims, runs the script, and adds INSPECTED rows for
-  `read` claims. It has no edit tool and works in a checkout it cannot commit from.
-- A `run` claim is satisfied only by a VERIFIED row with exit code 0. INSPECTED on a `run`
-  claim fails the gate.
+| Type | What it is | How evidence is produced | Levels it can reach |
+| :- | :- | :- | :- |
+| `run` | A cheap, deterministic command that must exit 0 | `verify.sh` runs it in the isolated checkout | VERIFIED or FAILED |
+| `artifact` | An expensive or non-deterministic execution done earlier | A committed provenance file plus artifact hashes; optionally a recomputation command | RECORDED, or VERIFIED when the recomputation from the raw outputs succeeds |
+| `read` | A claim checked by reading | The verifier records a note through `verify.sh note` | INSPECTED |
 
-**Gate.** `harness/bin/milestone-check.sh`, called from a git `commit-msg` hook, so it sees
-the final message and the exact snapshot being committed (including `git commit -a` and
-pathspec commits). It applies when the message has the trailer, or when the snapshot marks a
-milestone done in PLAN or adds a verification record without the trailer (which is rejected).
-It requires: the evidence file is in the snapshot; its commit is an ancestor of `HEAD`;
-nothing outside `docs/` and `README.md` differs between that commit and the snapshot; every
-`run` claim is VERIFIED; a non-empty walkthrough is present.
+**Evidence levels (owner decision 3).** VERIFIED: independently executed and validated.
+RECORDED: execution evidence exists and its integrity was checked, but the execution was not
+reproduced. INSPECTED: examined without execution. Order: VERIFIED > RECORDED > INSPECTED.
+The gate compares each claim's result with the level this file requires for it and never
+accepts a lower one. A recorded exit code alone is not RECORDED: the provenance file must
+name the claim, the command, the commit the run used, start and end times, exit code 0, who
+or what ran it, and at least one artifact with a SHA-256 that matches the file.
+`harness/bin/record-run.sh` writes that file by running the command itself. For VERIFIED on
+an `artifact` claim, `verify.sh` checks the hashes and then runs the claim's recomputation
+command over those raw outputs; the paid execution is never repeated.
 
-**Consistency audit (R14).** `milestone-check.sh --audit` checks the whole history: every
-milestone marked done in PLAN has a completion commit that passes the gate, and every commit
-that marks a milestone done or adds evidence carries the trailer. CI runs it in M4.
+**Verification (owner decision 2).** `harness/bin/verify.sh run MN [commit]`:
 
-**Also in M2:** `commit-gate.sh` and `HARNESS_SKIP_GATE` are removed; `yoke-setup` installs the
-git hook only when no hook manager is configured and otherwise prints the line to add (R4);
-PLAN status line and session-start print; `plan-project` wording, M0 flow, and non-destructive
-README/Makefile handling; reviewer default diff; checkpoint heading states what is enforced
-and what is judgment; duplicated rules single-sourced; "locked skills" wording; agent pairing
-check.
+1. Clones the repository into a temporary directory, detaches at the exact commit, removes
+   the clone's remote, and checks that `HEAD` is that commit and the tree is clean.
+2. Runs every `run` claim there and checks every `artifact` claim.
+3. Checks integrity again: the clone's `HEAD` and tracked files are unchanged, and the source
+   checkout's non-documentation files are unchanged since the start.
+4. Writes `docs/verification/MN.md` in the source checkout: commit, tree, integrity results,
+   one row per claim, and a digest of the file. It stores exit codes and durations, never
+   command output.
 
-Honest limit: `git commit --no-verify` skips a local git hook for anyone. The audit detects it
-afterwards. This is a consistency control, not a security boundary.
+The verifier keeps unrestricted shell access for exploratory checks, which it does inside the
+clone while the verification is open. It records `read` claims with `verify.sh note`, then
+`verify.sh close MN` repeats the integrity check and deletes the clone.
+
+Limits, stated in the docs and the verifier definitions: shell access is not technically
+prevented from modifying source files; the integrity checks detect changes to tracked files
+in the clone and to non-documentation files in the source checkout, not every possible side
+effect. The digest catches accidental or casual edits of the evidence file; anyone can
+recompute it deliberately. `git commit --no-verify` skips the local hook; the audit detects
+that afterwards.
+
+**Gate.** `harness/bin/milestone-check.sh commit-msg`, called from the git `commit-msg` hook
+in `harness/githooks/`, so it sees the final message and the exact snapshot being committed.
+
+- A snapshot that marks a milestone `done` in this file, or adds or changes
+  `docs/verification/MN.md`, must carry the trailer.
+- With the trailer it requires: the evidence file is in the snapshot with a valid digest and
+  both integrity results `ok`; its commit is the parent or an ancestor; nothing outside
+  `docs/` and `README.md` differs between that commit and the snapshot; the milestone's claim
+  rows are identical to those at the verified commit; every claim has a result at or above
+  its required level; a non-empty `docs/walkthroughs/MN-*.md`; status `done`.
+- Any snapshot that changes or removes a claim row must add a "Claim changes" row naming it.
+
+**Audit.** `milestone-check.sh --audit` applies the same checks to every commit since the
+gate was introduced, and requires each milestone whose status is exactly `done` to have a
+completion commit. A status such as `done (pre-gate)` is reported and not audited.
+
+**Installation of the git hook (R4).** `yoke-setup` sets `core.hooksPath` to
+`harness/githooks` only when no hooks path, hook manager or active hook exists. Otherwise it
+changes nothing and prints the one line to add.
+
+**Also in M2:** `commit-gate.sh` and `HARNESS_SKIP_GATE` are removed; PLAN `Status:` line and
+session-start print; `plan-project` wording, M0 through the same flow, non-destructive
+README and Makefile handling; reviewer default diff covers uncommitted work; the checkpoint
+table says what is enforced and what is judgment; duplicated rules single-sourced; "locked
+skills" wording; `yoke-check` pairs Claude and Codex agents.
+
+Not in M2: the Codex payload capture (M3). No database, model dependency or framework is
+added: the new code is three shell scripts, one shared parser and a two-line git hook.
+
+### Claims: M2
+
+Defined on 2026-12-15, before implementation. Commands run from the repository root.
+
+| Claim | Type | Requires | Acceptance criteria | Command | Provenance |
+| :- | :- | :- | :- | :- | :- |
+| M2-C1 | run | VERIFIED | The whole regression suite passes | `harness/tests/run.sh` | — |
+| M2-C2 | run | VERIFIED | The gate accepts a valid completion commit and rejects each invalid one: no evidence, evidence for a commit that is not an ancestor, a change outside `docs/` and `README.md` since the verified commit (including one staged in the completion commit itself, with `git commit -a` and with a pathspec), a missing or empty walkthrough, status not `done` | `harness/tests/run.sh gate_completion` | — |
+| M2-C3 | run | VERIFIED | The gate reads the final message however it is supplied (`-m`, `-F`, `git -C`, `git -c`, subshell), and messages that merely mention a milestone (`Fix build on M4 Mac`, a later `M1` follow-up) pass | `harness/tests/run.sh gate_message` | — |
+| M2-C4 | run | VERIFIED | A commit that marks a milestone done or adds its evidence without the trailer is rejected by the hook and reported by the audit; the audit also reports a `done` milestone with no completion commit | `harness/tests/run.sh gate_trailer` | — |
+| M2-C5 | run | VERIFIED | Evidence levels: a passing `run` claim is VERIFIED and a failing one FAILED; an `artifact` claim with complete provenance and matching hashes is RECORDED, becomes VERIFIED only when its recomputation command succeeds, and is FAILED on an incomplete provenance file or a hash mismatch; a `read` claim is INSPECTED only through `verify.sh note`; a note cannot be recorded for a `run` or `artifact` claim; the gate rejects a result below the required level and a hand-edited evidence file | `harness/tests/run.sh verify_levels` | — |
+| M2-C6 | run | VERIFIED | Verification runs in a disposable clone at the exact commit, the clone is removed on close, and a command that changes a tracked file in the clone or a non-documentation file in the source checkout makes the integrity result FAILED, which the gate rejects | `harness/tests/run.sh verify_integrity` | — |
+| M2-C7 | run | VERIFIED | Changing or removing a claim row without a new "Claim changes" row naming it is rejected by the hook and reported by the audit; with the row it passes; re-aligning the table is not a change | `harness/tests/run.sh gate_claim_change` | — |
+| M2-C8 | run | VERIFIED | Setup installs the git hook in a repository with no hooks, and changes nothing but prints the line to add when a hooks path, a hook manager or an active hook already exists | `harness/tests/run.sh githook` | — |
+| M2-C9 | run | VERIFIED | A project bootstrapped from the template completes M0 through the documented flow with real `git commit` calls, and its audit passes | `harness/tests/run.sh e2e_flow` | — |
+| M2-C10 | run | VERIFIED | No distributed file refers to `HARNESS_SKIP_GATE` or `commit-gate.sh` | `harness/tests/run.sh no_legacy_gate` | — |
+| M2-C11 | run | VERIFIED | `make check` exits 0 and fails when a Claude agent has no Codex counterpart | `harness/tests/run.sh check_pairs` | — |
+| M2-C12 | run | VERIFIED | The audit of this repository passes | `harness/bin/milestone-check.sh --audit` | — |
+| M2-C13 | read | INSPECTED | `AGENTS.md` describes one milestone flow (implementation commits, verification of an exact commit, completion commit) and says for each checkpoint whether a hook enforces it or it is the agent's judgment; no file still asks for verification "from a clean checkout" of uncommitted work | — | — |
+| M2-C14 | read | INSPECTED | The verifier definitions for Claude and Codex, `AGENTS.md` and `docs/verification/README.md` state the limits of the approach and do not claim that shell access is prevented from modifying source files | — | — |
+| M2-C15 | read | INSPECTED | `plan-project` and `README.md` no longer contradict each other on approval; `plan-project` sends M0 through the same flow and does not overwrite an existing `README.md` or `Makefile`; the reviewer's default target covers uncommitted work on the base branch | — | — |
+
+### Claim changes
+
+Every change to, or removal of, an approved claim row is recorded here in the same commit.
+
+| Change | Date | Claim | What changed and why | Approved by |
+| :- | :- | :- | :- | :- |
 
 ## M3 — Reliable enforcement and hook behaviour
 
