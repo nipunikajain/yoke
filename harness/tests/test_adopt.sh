@@ -358,3 +358,116 @@ test_adopt_without_jq_changes_nothing() {
   assert_grep 'jq is required' "$T/err"
   assert_eq "$(snapshot "$T/target")" "$before" "tree"
 }
+
+# ---- added after the targeted re-review of the two blocker fixes
+
+test_adopt_symlink_at_a_merged_file_is_a_conflict() {
+  mk_source
+  mk_target
+  local d="$T/target" before
+  printf '{"permissions":{"allow":["Bash(x)"]}}\n' >"$T/outside.json"
+  rm "$d/.claude/settings.json"
+  ln -s "$T/outside.json" "$d/.claude/settings.json"
+  commit_all "$d"
+  before="$(snapshot "$d")"
+  run_rc adopt "$d" --apply
+  assert_eq "$RC" 3 "exit code"
+  assert_eq "$(snapshot "$d")" "$before" "tree"
+  assert_eq "$(cat "$T/outside.json")" '{"permissions":{"allow":["Bash(x)"]}}' "file behind the symlink"
+}
+
+test_adopt_directory_at_a_file_path_is_a_conflict_or_note() {
+  mk_source
+  mk_empty_target
+  local d="$T/target" before
+  mkdir "$d/.gitignore" "$d/Makefile"
+  printf 'x\n' >"$d/.gitignore/keep"
+  printf 'x\n' >"$d/Makefile/keep"
+  commit_all "$d"
+  before="$(snapshot "$d")"
+  run_rc adopt "$d" --apply
+  assert_eq "$RC" 3 "a directory named .gitignore is a conflict"
+  assert_grep "Makefile was NOT installed" "$T/out"
+  assert_eq "$(snapshot "$d")" "$before" "tree"
+}
+
+test_adopt_prose_markers_on_separate_lines_keep_the_file_byte_identical() {
+  mk_source
+  mk_target
+  local d="$T/target"
+  printf '# Rules\nWe once used yoke:begin here.\nRule A.\nRule B.\nAnd yoke:end there.\nRule C.\n' >"$d/AGENTS.md"
+  cp "$d/AGENTS.md" "$T/orig"
+  commit_all "$d"
+  adopt "$d" --apply >/dev/null 2>&1
+  cmp -s "$d/AGENTS.md" "$T/orig" || fail "AGENTS.md changed without the flag"
+  commit_all "$d"
+  adopt "$d" --apply --agents-block >/dev/null 2>&1
+  head -6 "$d/AGENTS.md" | cmp -s - "$T/orig" || fail "original lines are not an exact prefix"
+}
+
+test_adopt_line_that_only_starts_like_a_marker_is_not_a_block() {
+  mk_source
+  mk_target
+  local d="$T/target"
+  printf 'node_modules/\n# yoke:beginning of vendored rules\nvendor/\nbuild/\n' >"$d/.gitignore"
+  cp "$d/.gitignore" "$T/orig"
+  commit_all "$d"
+  adopt "$d" --apply >/dev/null 2>&1
+  head -4 "$d/.gitignore" | cmp -s - "$T/orig" || fail "user lines changed"
+  assert_eq "$(grep -c '^# yoke:begin ' "$d/.gitignore")" 1 "one real block appended"
+}
+
+test_adopt_broken_agents_markers_without_the_flag_do_not_block() {
+  mk_source
+  mk_target
+  local d="$T/target"
+  printf '# Rules\n<!-- yoke:end -->\nRule A.\n' >"$d/AGENTS.md"
+  cp "$d/AGENTS.md" "$T/orig"
+  commit_all "$d"
+  adopt "$d" --apply >"$T/out" 2>&1
+  cmp -s "$d/AGENTS.md" "$T/orig" || fail "AGENTS.md changed"
+  assert_exists "$d/harness/yoke.mk"
+  commit_all "$d"
+  run_rc adopt "$d" --apply --agents-block
+  assert_eq "$RC" 3 "with the flag it is a conflict"
+  cmp -s "$d/AGENTS.md" "$T/orig" || fail "AGENTS.md changed"
+}
+
+test_adopt_block_refresh_keeps_everything_outside_the_block_exactly() {
+  mk_source
+  mk_target
+  local d="$T/target"
+  adopt "$d" --apply --agents-block >/dev/null 2>&1
+  printf 'after-1\nafter-2 no final newline' >>"$d/.gitignore"
+  printf '\nAfter the block, no final newline' >>"$d/AGENTS.md"
+  commit_all "$d"
+  # Up to date: a missing final newline alone must not look like a stale block.
+  adopt "$d" --apply --agents-block >"$T/out" 2>&1
+  assert_grep 'Already up to date' "$T/out"
+  # Upstream changes both files; the refresh must keep the user's text byte for byte.
+  printf '\nA new upstream rule.\n' >>"$T/src/AGENTS.md"
+  printf 'new-upstream-ignore/\n' >>"$T/src/.gitignore"
+  commit_all "$T/src"
+  adopt "$d" --apply --agents-block >/dev/null 2>&1
+  assert_grep 'A new upstream rule' "$d/AGENTS.md"
+  assert_grep '^new-upstream-ignore/$' "$d/.gitignore"
+  assert_eq "$(head -1 "$d/.gitignore")" "node_modules/" "text before the block"
+  assert_eq "$(tail -c 32 "$d/.gitignore")" "$(printf 'after-1\nafter-2 no final newline')" "text after the .gitignore block"
+  assert_eq "$(tail -c 33 "$d/AGENTS.md")" "After the block, no final newline" "text after the AGENTS.md block"
+  assert_eq "$(head -3 "$d/AGENTS.md")" "$(printf '# My rules\n\nBe kind.')" "text before the block"
+}
+
+test_adopt_crlf_block_is_still_recognised() {
+  mk_source
+  mk_target
+  local d="$T/target"
+  adopt "$d" --apply >/dev/null 2>&1
+  awk '{ printf "%s\r\n", $0 }' "$d/.gitignore" >"$T/crlf" && cat "$T/crlf" >"$d/.gitignore"
+  commit_all "$d"
+  printf 'new-upstream-ignore/\n' >>"$T/src/.gitignore"
+  commit_all "$T/src"
+  run_rc adopt "$d" --apply
+  assert_eq "$RC" 0 "CRLF file with a block is not a conflict"
+  assert_grep 'new-upstream-ignore/' "$d/.gitignore"
+  assert_eq "$(head -1 "$d/.gitignore")" "$(printf 'node_modules/\r')" "user line keeps its line ending"
+}

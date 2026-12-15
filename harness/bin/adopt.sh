@@ -223,19 +223,33 @@ plan_block() {
   fi
   if cmp -s "$s" "$t"; then return; fi
   mkdir -p "$(dirname "$out")"
+  # A trailing carriage return is ignored, so a CRLF checkout still matches. The begin marker
+  # must be followed by a space or the end of the line.
   shape="$(awk -v BP="$bp" -v E="$e" '
-    index($0, BP) == 1 { nb++; lb = NR }
-    $0 == E { ne++; le = NR }
+    { line = $0; sub(/\r$/, "", line) }
+    index(line, BP) == 1 && (length(line) == length(BP) || substr(line, length(BP) + 1, 1) == " ") { nb++; lb = NR }
+    line == E { ne++; le = NR }
     END { if (!nb && !ne) print "none"; else if (nb == 1 && ne == 1 && lb < le) print "block"; else print "broken" }' "$t")"
   if [ "$shape" = broken ]; then
-    conflict "$rel" "has unpaired or repeated yoke:begin / yoke:end marker lines; repair them by hand"
+    if [ "$rel" = AGENTS.md ] && [ "$agents_block" = 0 ]; then
+      add note "$rel" "kept yours; it has unpaired yoke:begin / yoke:end marker lines, which --agents-block would refuse"
+    else
+      conflict "$rel" "has unpaired or repeated yoke:begin / yoke:end marker lines; repair them by hand"
+    fi
     return
   fi
   if [ "$shape" = block ]; then
-    awk -v src="$s" -v BP="$bp" -v B="$b" -v E="$e" '
-      index($0, BP) == 1 { print B; while ((getline l < src) > 0) print l; print E; skip = 1; next }
-      skip { if ($0 == E) skip = 0; next }
+    # The classifier above guarantees exactly one begin line followed by one end line.
+    SRC="$s" awk -v BP="$bp" -v B="$b" -v E="$e" '
+      { line = $0; sub(/\r$/, "", line) }
+      !skip && index(line, BP) == 1 && (length(line) == length(BP) || substr(line, length(BP) + 1, 1) == " ") {
+        print B; while ((getline l < ENVIRON["SRC"]) > 0) print l; print E; skip = 1; next }
+      skip == 1 { if (line == E) skip = 2; next }
       { print }' "$t" >"$out"
+    if [ -n "$(tail -c1 "$t")" ]; then # keep a missing final newline missing
+      printf '%s' "$(cat "$out")" >"$out.tmp"
+      mv "$out.tmp" "$out"
+    fi
     if cmp -s "$out" "$t"; then
       rm -f "$out"
     elif [ "$rel" = AGENTS.md ] && [ "$agents_block" = 0 ]; then
@@ -267,6 +281,10 @@ while IFS=$'\t' read -r action rel; do
   if [ -e "$t" ] || [ -L "$t" ]; then exists=1; fi
 
   if [ "$action" = seed ] && [ "$exists" = 1 ]; then
+    if [ ! -f "$t" ]; then
+      add note "$rel" "exists but is not a regular file; Yoke's $rel was NOT installed"
+      continue
+    fi
     case "$rel" in
       CLAUDE.md)
         grep -q '@AGENTS.md' "$t" 2>/dev/null ||

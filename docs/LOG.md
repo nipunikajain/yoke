@@ -15,3 +15,9 @@ Dated journal, newest first, one entry per working session.
   "never overwrites or deletes your files", D-04 record path and empty-directory note).
 - Not done: Codex payload capture (deferred, needs the owner's approval). Linux untested.
 - Nothing pushed, tagged or installed anywhere.
+- Owner accepted M1 with its limitations, subject to a targeted re-review of the two blocker
+  fixes. Reviewer subagent, by inspection: "Blocker 1: PASS / Blocker 2: PASS", no blockers,
+  one should-fix (broken markers in AGENTS.md aborted adoption even without the flag) and
+  nits (CRLF, missing final newline, marker-prefix lines, non-regular files at seeded paths).
+  All applied with seven more tests in a follow-up commit; suite at 48. Remaining
+  limitations recorded in `docs/ISSUES.md` (ISS-01 to ISS-12).
