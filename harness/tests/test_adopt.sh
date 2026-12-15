@@ -301,7 +301,7 @@ test_adopt_merges_codex_hooks_and_keeps_existing() {
   adopt "$d" --apply >/dev/null 2>&1
   jq -e '.hooks.Stop[0].hooks[0].command == "./mine.sh"' "$f" >/dev/null || fail "user Stop hook lost"
   jq -e '.hooks.PreToolUse[0].hooks[0].command == "./pre.sh"' "$f" >/dev/null || fail "user PreToolUse hook lost or moved"
-  jq -e '[.hooks.PreToolUse[].hooks[].command] | map(select(test("commit-gate"))) | length == 1' "$f" >/dev/null || fail "Yoke hook missing or duplicated"
+  jq -e '[.hooks.PreToolUse[].hooks[].command] | map(select(test("block-dangerous"))) | length == 1' "$f" >/dev/null || fail "Yoke hook missing or duplicated"
   jq -e '.hooks.PostToolUse | length == 1' "$f" >/dev/null || fail "PostToolUse missing"
 }
 

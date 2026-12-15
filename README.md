@@ -2,8 +2,8 @@
 
 A yoke is the harness that couples two draft animals so they pull together. This one couples
 Claude Code and Codex. It is a template repo that gives every coding agent the same harness on day one: shared
-instructions, locked and unlocked skills, tool-restricted subagents, safety and formatting
-hooks, a handoff protocol, and an experiment convention. Works for **Claude Code** and
+instructions, skills, subagents, safety and formatting hooks, a milestone gate with
+verification evidence, a handoff protocol, and an experiment convention. Works for **Claude Code** and
 **Codex** from one set of files; Cursor, Copilot and OpenCode read `AGENTS.md` too.
 
 ## Start a new project from it
@@ -57,8 +57,9 @@ CLAUDE.md                 "@AGENTS.md" + Claude-only notes
 .codex/agents/            reviewer, debugger, verifier   (Codex, same prompts)
 .claude/settings.json     Claude hooks + permission allowlist
 .codex/hooks.json         Codex hooks (same scripts)
-harness/hooks/            block-dangerous.sh, commit-gate.sh, format-changed.sh, session-start.sh
-harness/bin/              new-project.sh, adopt.sh, link-skills.sh, triage.sh (headless example)
+harness/hooks/            block-dangerous.sh, format-changed.sh, session-start.sh
+harness/githooks/         commit-msg: the milestone gate (a git hook, so it applies to everyone)
+harness/bin/              new-project.sh, adopt.sh, verify.sh, record-run.sh, milestone-check.sh, …
 harness/dist.manifest     the allowlist of what new-project.sh and adopt.sh may copy
 harness/yoke.mk           make targets (yoke-setup, yoke-check, yoke-doctor, yoke-test, …)
 harness/tests/            plain-bash regression tests for the harness itself
@@ -70,16 +71,31 @@ docs/                     cheatsheet.md (Claude vs Codex commands), decisions.md
 
 | Want to… | Do |
 | :- | :- |
-| Turn a brief into a milestone plan + doc set | `/plan-project docs/BRIEF.md`. Deterministic-first milestones, numbered decisions, pre-registration, a walkthrough per milestone. Stops for your approval before writing anything. |
-| Lock a skill so only you can start it | add `disable-model-invocation: true` to its frontmatter (Claude only; see the cheat sheet) |
+| Turn a brief into a milestone plan + doc set | `/plan-project docs/BRIEF.md`. Deterministic-first milestones, claims per milestone, numbered decisions, pre-registration. It writes a draft `docs/PLAN.md` marked `Status: DRAFT` and stops for your approval before anything else. |
+| Lock a skill so only you can start it | add `disable-model-invocation: true` to its frontmatter (Claude only; see the cheat sheet). No skill in the template is locked. |
 | Start an experiment | `/new-experiment lr-warmup "warmup helps small models"` |
-| Prove a milestone before committing it | ask the `verifier` to reproduce the claim; it writes `docs/verification/MN.md`, which the commit gate requires |
+| Finish a milestone | commit the implementation; ask the `verifier` to run `harness/bin/verify.sh run MN` on that commit; then make a docs-only commit with the evidence, the walkthrough, the `done` status and the trailer `Milestone: MN`. The git hook checks it. |
+| Record an expensive run so it is not repeated | `harness/bin/record-run.sh MN-Cn docs/evidence/MN-Cn.json <artifact>… -- <command>` |
+| Check history against the evidence | `make yoke-audit` |
 | Review before merge | `/review` (delegates to the read-only `reviewer`) |
 | Hand work to the other agent | `/handoff` writes `docs/HANDOFF.md`; the next session's start hook prints it |
 | Run two agents safely in parallel | `claude --worktree task-a` in one terminal, a git worktree + `codex` in another |
 | Check the harness | `make check` (config validity), `make doctor` (hooks fire correctly), `make yoke-test` (regression tests) |
 
 See [docs/cheatsheet.md](docs/cheatsheet.md) for the full Claude-vs-Codex command table.
+
+## What the milestone gate does and does not do
+
+It checks, deterministically, that a commit claiming a milestone carries evidence for one
+exact earlier commit, that nothing but documentation changed since, and that every claim in
+`docs/PLAN.md` reached the evidence level it requires (VERIFIED, RECORDED or INSPECTED; see
+[docs/verification/README.md](docs/verification/README.md)).
+
+It is a consistency control, not a security boundary. `git commit --no-verify` skips a local
+hook, the verifier's shell is not prevented from modifying files, and the evidence digest
+only catches accidental edits. `make yoke-audit` finds skipped commits afterwards; run it in
+CI. If your repository already uses a hook manager, `make setup` leaves it alone and prints
+the one line to add.
 
 ## Scoreboard
 

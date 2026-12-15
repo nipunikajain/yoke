@@ -382,5 +382,5 @@ bash "$here/link-skills.sh" --names-from "$stage/.agents/skills" "$target" >/dev
 echo "Applied $changes change(s). Nothing was committed."
 echo "Review:  git -C $target status && git -C $target diff"
 echo "Undo:    $0 $target --undo"
-echo "Check:   cd $target && make -f harness/yoke.mk yoke-check"
+echo "Then:    cd $target && make -f harness/yoke.mk yoke-setup   (turns on the milestone gate if you have no other git hooks)"
 echo "Codex loads .codex/ only after you accept its trust prompt in that repository."

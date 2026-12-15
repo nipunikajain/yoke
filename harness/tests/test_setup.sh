@@ -53,6 +53,8 @@ test_setup_fails_without_jq() {
 test_make_check_passes_on_the_template() {
   mk_source
   (cd "$T/src" && make check >"$T/out" 2>&1) || fail "make check failed: $(cat "$T/out")"
+  assert_grep 'WARN: milestone gate not installed' "$T/out" # a fresh clone, before setup
+  (cd "$T/src" && make setup >/dev/null 2>&1 && make check >"$T/out" 2>&1) || fail "make check failed after setup"
   if grep -q -E 'WARN|FAIL' "$T/out"; then fail "make check reported: $(grep -E 'WARN|FAIL' "$T/out")"; fi
 }
 

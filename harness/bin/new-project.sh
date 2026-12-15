@@ -39,8 +39,9 @@ sed "s/^A project started from the \`yoke\` template\./Project: $name. (Replace 
 
 cd "$target"
 git init -q -b main
-chmod +x harness/hooks/*.sh harness/bin/*.sh harness/tests/run.sh
+chmod +x harness/hooks/*.sh harness/bin/*.sh harness/tests/run.sh harness/githooks/commit-msg
 bash harness/bin/link-skills.sh . >/dev/null
+bash harness/bin/install-githook.sh . >/dev/null
 git add -A
 if git commit -q -m "Bootstrap $name from yoke template"; then
   echo "created $target"

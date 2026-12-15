@@ -98,3 +98,110 @@ Template: `.agents/skills/plan-project/templates/decision-entry.md`.
   blocked until it is installed. The tests travel with `harness/` into derived projects.
 - **Where:** `harness/hooks/block-dangerous.sh`, `harness/hooks/commit-gate.sh`,
   `harness/tests/`.
+
+## D-07 — The milestone gate is a git commit-msg hook plus a history audit  (2026-12-15)
+
+- **Problem:** the old gate matched the text of an agent's shell command, so `-F`, `git -C`,
+  a lowercase message or an already-present file got past it, and ordinary messages that
+  mentioned a milestone were blocked (audit H1–H3).
+- **Approach:** `harness/bin/milestone-check.sh` runs from `harness/githooks/commit-msg`. It
+  reads the final message and the exact tree being committed (`git write-tree`, so `-a` and
+  pathspec commits are covered). A completion commit is marked by the trailer
+  `Milestone: MN`. The same script with `--audit` checks every commit since the gate was
+  introduced. The PreToolUse gate and `HARNESS_SKIP_GATE` are removed.
+- **Why:** a git hook sees what is committed, not how the command was typed, and applies to
+  Claude, Codex and people alike, with no dependence on either tool's hook payload.
+- **Alternatives rejected:** a better command parser (still pattern matching); a
+  `pre-commit` hook (cannot see the message); a server-side hook (not available locally).
+- **Tradeoff / known limitation:** `git commit --no-verify` skips it, and it cannot tell an
+  amend from a new commit. The audit detects both afterwards and is the only part an agent
+  cannot skip once it runs in CI. A rebase, squash or cherry-pick that rewrites a verified
+  commit, or any commit that slipped past the hook, fails the audit from then on, because
+  history does not change. The owner clears it by listing the commit in an "Audit
+  exceptions" table in `docs/PLAN.md` with a reason and an approver; the audit then reports
+  that commit on every run and does not check it. A commit that removes the gate script is
+  itself an audit failure. A merge commit is
+  judged on what differs from all of its parents. A finished milestone's status must be
+  exactly `done`; `done (pre-gate)` is the one other accepted form, is reported on every
+  audit and is not checked, so it rests on the owner noticing a misuse.
+- **Where:** `harness/bin/milestone-check.sh`, `harness/githooks/commit-msg`,
+  `harness/bin/install-githook.sh`.
+
+## D-08 — Claims live in a table in PLAN.md; changes need a ledger row  (2026-12-15)
+
+- **Problem:** "done when" was prose, so nothing could check that a milestone's evidence
+  matched what was promised, or that the promise had not been weakened.
+- **Approach:** one table row per claim: ID, type (`run`, `artifact`, `read`), required level,
+  acceptance criteria, command, provenance file. Tables are found by their first header cell
+  and columns by name. A changed or removed row needs a new row in "Claim changes" naming
+  it, in the same commit; the claims at the completion commit must equal those at the
+  verified commit.
+- **Why:** the plan stays the one place the owner reads, and a markdown table needs no new
+  file format or parser dependency (awk).
+- **Alternatives rejected:** a YAML or JSON claims file (second source of truth, needs a
+  parser); free-text done-when (not checkable).
+- **Tradeoff / known limitation:** added claims need no ledger row, so claims can be added
+  after approval without a record. Whether a command really proves its claim is the
+  verifier's judgment, not something the gate can check.
+- **Where:** `plan_awk`, `plan_validate` in `harness/bin/lib-plan.sh`; `claim_facts` in
+  `harness/bin/milestone-check.sh`.
+
+## D-09 — Evidence is written by a script, in a disposable clone, at one commit  (2026-12-15)
+
+- **Problem:** verification was asked to run "from a clean checkout" of work that was not
+  committed yet, and the record was free-form prose an agent typed (audit I1, S2).
+- **Approach:** `verify.sh run MN [commit]` clones the repository into a temporary directory,
+  detaches at the commit, removes the remote, checks integrity, runs the claims, checks
+  integrity again (clone `HEAD` and tracked files; non-documentation files in the source
+  checkout), and writes `docs/verification/MN.md` with a digest. `read` claims are added
+  with `verify.sh note`; `verify.sh close` repeats the integrity check and deletes the clone.
+  The verifier keeps unrestricted shell for exploratory checks inside the clone.
+- **Why:** a clone is fully separate from the working checkout and leaves no trace in it; a
+  script gives every record the same checkable shape.
+- **Alternatives rejected:** `git worktree` (shares the repository's metadata and lock
+  files); restricting the verifier's shell (it could no longer design its own checks, which
+  found real gaps in M1); letting the verifier write the file (free-form, uncheckable).
+- **Tradeoff / known limitation:** nothing prevents a command or the verifier from
+  modifying files; the checks detect changes to tracked files in the clone and to
+  non-documentation files in the source checkout only. The digest stops accidental edits,
+  not a deliberate recomputation. A clone has no untracked files, so anything a claim needs
+  must be committed or produced by the command. The commit must be reachable from a branch.
+- **Where:** `harness/bin/verify.sh`; `docs/verification/README.md` states the limits.
+
+## D-10 — Three evidence levels; expensive runs are RECORDED from provenance  (2026-12-15)
+
+- **Problem:** paid or non-deterministic runs cannot be repeated for verification, and a
+  bare exit code proves nothing about what ran.
+- **Approach:** VERIFIED, RECORDED, INSPECTED, in that order. `record-run.sh` runs the
+  command once and writes a provenance file: claim, command line, commit, start and end
+  time, exit code, runner, and a SHA-256 per artifact. `verify.sh` marks an `artifact` claim
+  RECORDED only if that file is complete, the commit is the verified one or an ancestor,
+  the exit code is 0 and every hash matches. It becomes VERIFIED only if the claim's
+  recomputation command then succeeds on those raw outputs. The gate rejects any result
+  below the level the plan requires.
+- **Why:** it separates "this ran and these are its outputs" from "we reproduced it", and
+  lets a metric be recomputed independently without paying for inference again.
+- **Alternatives rejected:** accepting a recorded exit code (insufficient); requiring
+  re-execution (spends money and is not deterministic); an experiment-tracking service or
+  database (a dependency, and research-specific).
+- **Tradeoff / known limitation:** RECORDED trusts the provenance file's account of the run.
+  Untracked raw outputs are read from the working checkout after their hash matches, so they
+  must still be on the verifying machine. The command line is stored as typed;
+  `record-run.sh` refuses one that looks like it carries a credential, by a simple pattern.
+- **Where:** `harness/bin/record-run.sh`; `check_artifact` in `harness/bin/verify.sh`;
+  `check_completion` in `harness/bin/milestone-check.sh`.
+
+## D-11 — The git hook is installed only where no hooks exist  (2026-12-15)
+
+- **Problem:** setting `core.hooksPath` in a repository that uses husky, pre-commit or its
+  own hooks would silently disable them.
+- **Approach:** `install-githook.sh` sets `core.hooksPath` to `harness/githooks` only when no
+  hooks path, hook manager file or active hook exists. Otherwise it changes nothing and
+  prints the one line to add to the existing `commit-msg` hook; once that line is there,
+  `yoke-check` and session start report the gate as installed.
+- **Why:** never silently overwrite existing configuration.
+- **Alternatives rejected:** chaining hooks automatically (fragile across hook managers).
+- **Tradeoff / known limitation:** in such repositories the gate is off until the owner adds
+  the line; session start and `yoke-check` warn until then. A fresh clone needs
+  `make setup` once, because git does not clone hook configuration.
+- **Where:** `harness/bin/install-githook.sh`, `yoke-setup` in `harness/yoke.mk`.

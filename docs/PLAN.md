@@ -189,7 +189,7 @@ table says what is enforced and what is judgment; duplicated rules single-source
 skills" wording; `yoke-check` pairs Claude and Codex agents.
 
 Not in M2: the Codex payload capture (M3). No database, model dependency or framework is
-added: the new code is three shell scripts, one shared parser and a two-line git hook.
+added: the new code is four shell scripts, one shared parser and a two-line git hook.
 
 ### Claims: M2
 
@@ -208,7 +208,7 @@ Defined on 2026-12-15, before implementation. Commands run from the repository r
 | M2-C9 | run | VERIFIED | A project bootstrapped from the template completes M0 through the documented flow with real `git commit` calls, and its audit passes | `harness/tests/run.sh e2e_flow` | — |
 | M2-C10 | run | VERIFIED | No distributed file refers to `HARNESS_SKIP_GATE` or `commit-gate.sh` | `harness/tests/run.sh no_legacy_gate` | — |
 | M2-C11 | run | VERIFIED | `make check` exits 0 and fails when a Claude agent has no Codex counterpart | `harness/tests/run.sh check_pairs` | — |
-| M2-C12 | run | VERIFIED | The audit of this repository passes | `harness/bin/milestone-check.sh --audit` | — |
+| M2-C12 | run | VERIFIED | The audit runs on this repository's full history and exits 0. At the verified commit no commit has yet been made under the gate, so this shows only that the audit runs cleanly here; what it detects is covered by C2, C4, C7 and C9 | `harness/bin/milestone-check.sh --audit` | — |
 | M2-C13 | read | INSPECTED | `AGENTS.md` describes one milestone flow (implementation commits, verification of an exact commit, completion commit) and says for each checkpoint whether a hook enforces it or it is the agent's judgment; no file still asks for verification "from a clean checkout" of uncommitted work | — | — |
 | M2-C14 | read | INSPECTED | The verifier definitions for Claude and Codex, `AGENTS.md` and `docs/verification/README.md` state the limits of the approach and do not claim that shell access is prevented from modifying source files | — | — |
 | M2-C15 | read | INSPECTED | `plan-project` and `README.md` no longer contradict each other on approval; `plan-project` sends M0 through the same flow and does not overwrite an existing `README.md` or `Makefile`; the reviewer's default target covers uncommitted work on the base branch | — | — |
@@ -219,6 +219,7 @@ Every change to, or removal of, an approved claim row is recorded here in the sa
 
 | Change | Date | Claim | What changed and why | Approved by |
 | :- | :- | :- | :- | :- |
+| CC-1 | 2026-12-15 | M2-C12 | Acceptance criteria reworded, command unchanged. The reviewer pointed out that at the verified commit the audit has nothing to check, so "the audit passes" overstated what the claim proves. The wording now says so and points to the claims that test detection. | Proposed by Claude after review; not yet approved by the owner |
 
 ## M3 — Reliable enforcement and hook behaviour
 
