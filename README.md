@@ -28,7 +28,7 @@ harness/bin/adopt.sh ../their-repo --apply    # applies it; needs a clean workin
 harness/bin/adopt.sh ../their-repo --undo     # reverts the most recent apply
 ```
 
-Adoption never overwrites or deletes. It plans every path first and stops without writing
+Adoption never overwrites or deletes your files. It plans every path first and stops without writing
 anything if one conflicts.
 
 | Your repo has… | What happens |

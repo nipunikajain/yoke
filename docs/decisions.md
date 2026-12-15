@@ -59,14 +59,15 @@ Template: `.agents/skills/plan-project/templates/decision-entry.md`.
 
 - **Problem:** installation has to be recoverable, including after an interrupted run.
 - **Approach:** every apply writes a manifest of created and modified paths with content
-  hashes, plus backups of modified files, under `<git-dir>/yoke-adopt/<timestamp>/`. The
+  hashes, plus backups of modified files, under `<git-dir>/yoke-adopt/<timestamp>-<pid>/`. The
   record line is written before the file. `--undo` reverts the latest apply and keeps any
   file whose content no longer matches what was written.
 - **Why:** the git directory is never committed and never collides with project files.
 - **Alternatives rejected:** relying on `git restore` and `git clean` alone (deletes
   untracked work if the user has added any since).
 - **Tradeoff / known limitation:** only the latest apply is undone per call, and the record
-  does not travel with a clone.
+  does not travel with a clone. Undo also removes a directory that was empty and untracked
+  before adoption if Yoke created files in it; no file content is lost.
 - **Where:** `harness/bin/adopt.sh` (undo and apply sections).
 
 ## D-05 — Skill links are added, never replaced  (2026-12-15)
