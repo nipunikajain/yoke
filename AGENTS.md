@@ -21,7 +21,9 @@ three.
 | `.claude/agents/*.md` | Claude Code subagents (reviewer, debugger, verifier). |
 | `.codex/agents/*.toml` | The same three roles for Codex. Keep the two in sync. |
 | `harness/hooks/*.sh` | Hook scripts. Shared by `.claude/settings.json` and `.codex/hooks.json`. |
-| `harness/bin/` | Helper scripts: bootstrap a new project, headless triage. |
+| `harness/bin/` | Helper scripts: bootstrap a new project, adopt into an existing repo, headless triage. |
+| `harness/dist.manifest` | Allowlist of what the bootstrap and adopt scripts may copy. A new distributable file must be listed here. |
+| `harness/yoke.mk`, `harness/tests/` | Make targets (prefixed `yoke-`) and the harness's own regression tests (`make yoke-test`). |
 | `experiments/<YYYY-MM-name>/` | One folder per experiment. See `experiments/README.md`. |
 | `docs/` | Cheat sheet and notes for humans. |
 
