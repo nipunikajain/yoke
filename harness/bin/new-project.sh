@@ -33,9 +33,23 @@ done <"$stage/.dist-list"
 mkdir -p "$target/docs" "$target/experiments"
 cp "$stage/harness/templates/decisions.md" "$target/docs/decisions.md"
 
-# Portable in-place edit (BSD and GNU sed disagree on -i). $name is validated above.
-sed "s/^A project started from the \`yoke\` template\./Project: $name. (Replace this paragraph.)/" \
-  "$stage/AGENTS.md" >"$target/AGENTS.md"
+# Name the project in AGENTS.md. The description line is recognised in two forms: the
+# template's own sentence, and the line an earlier bootstrap wrote, because a generated
+# project is a valid source too (its `make new` and its regression tests run this script).
+# Only the first such line is rewritten. With neither, the description was written by a
+# person: AGENTS.md stays as copied above and a note is printed below. $name is validated
+# above, so it holds nothing awk's sub() treats specially.
+custom_description=0
+if awk -v named="Project: $name. (Replace this paragraph.)" '
+    !done && sub(/^A project started from the `yoke` template\./, named) { done = 1 }
+    !done && sub(/^Project: [A-Za-z0-9][A-Za-z0-9._-]*\. \(Replace this paragraph\.\)/, named) { done = 1 }
+    { print }
+    END { exit !done }
+  ' "$stage/AGENTS.md" >"$stage/AGENTS.named"; then
+  cat "$stage/AGENTS.named" >"$target/AGENTS.md"
+else
+  custom_description=1
+fi
 
 cd "$target"
 git init -q -b main
@@ -47,5 +61,9 @@ if git commit -q -m "Bootstrap $name from yoke template"; then
   echo "created $target"
 else
   echo "created $target, but the first commit failed (is git user.name/user.email set?). Commit it yourself." >&2
+fi
+if [ "$custom_description" = 1 ]; then
+  echo "note: AGENTS.md has its own project description, so it was copied unchanged." >&2
+  echo "      Edit $target/AGENTS.md to describe $name." >&2
 fi
 echo "next: cd $target && claude   (or: codex, then accept the trust prompt so .codex/ loads)"

@@ -4,6 +4,14 @@
 
 adopt() { "$T/src/harness/bin/adopt.sh" "$@"; }
 
+# mark_source_rules: add a known line to the source's AGENTS.md, so a test can recognise the
+# shared rules in an adopted repository without assuming the template's wording (the suite
+# also runs in generated projects, where AGENTS.md may have been rewritten).
+mark_source_rules() {
+  printf '\nSentinel rule from the source.\n' >>"$T/src/AGENTS.md"
+  commit_all "$T/src"
+}
+
 test_adopt_dry_run_changes_nothing() {
   mk_source
   mk_target
@@ -65,6 +73,7 @@ test_adopt_is_idempotent() {
 
 test_adopt_agents_block_is_opt_in() {
   mk_source
+  mark_source_rules
   mk_target
   local d="$T/target"
   adopt "$d" --apply >"$T/out" 2>&1
@@ -75,7 +84,7 @@ test_adopt_agents_block_is_opt_in() {
   assert_eq "$(head -3 "$d/AGENTS.md")" "$(printf '# My rules\n\nBe kind.')" "original AGENTS.md content"
   assert_grep 'yoke:begin' "$d/AGENTS.md"
   assert_grep 'yoke:end' "$d/AGENTS.md"
-  assert_grep 'Working rules' "$d/AGENTS.md"
+  assert_grep 'Sentinel rule from the source' "$d/AGENTS.md"
   commit_all "$d"
   local once
   once="$(snapshot "$d")"
@@ -83,12 +92,12 @@ test_adopt_agents_block_is_opt_in() {
   assert_eq "$(snapshot "$d")" "$once" "second --agents-block run"
   # A user edit outside the block survives a block refresh.
   printf '\nMy later rule.\n' >>"$d/AGENTS.md"
-  sed 's/Working rules/Working rules (edited)/' "$d/AGENTS.md" >"$T/a" && cat "$T/a" >"$d/AGENTS.md"
+  sed 's/Sentinel rule from the source/Sentinel rule from the source (edited)/' "$d/AGENTS.md" >"$T/a" && cat "$T/a" >"$d/AGENTS.md"
   commit_all "$d"
   adopt "$d" --apply --agents-block >/dev/null 2>&1
   assert_grep 'My later rule' "$d/AGENTS.md"
   assert_eq "$(grep -c 'yoke:begin' "$d/AGENTS.md")" 1 "one block"
-  if grep -q 'Working rules (edited)' "$d/AGENTS.md"; then fail "block was not refreshed"; fi
+  if grep -q 'Sentinel rule from the source (edited)' "$d/AGENTS.md"; then fail "block was not refreshed"; fi
 }
 
 test_adopt_permissions_are_opt_in() {
@@ -227,6 +236,7 @@ test_adopt_file_where_a_directory_is_needed_is_a_conflict() {
 
 test_adopt_marker_words_in_prose_are_not_a_block() {
   mk_source
+  mark_source_rules
   mk_target
   local d="$T/target"
   printf '# My rules\n\nNote: text between yoke:begin and yoke:end is managed.\nRule A.\nRule B.\n' >"$d/AGENTS.md"
@@ -241,7 +251,7 @@ test_adopt_marker_words_in_prose_are_not_a_block() {
   assert_grep '^Rule A\.$' "$d/AGENTS.md"
   assert_grep '^Rule B\.$' "$d/AGENTS.md"
   assert_grep '^Note: text between yoke:begin and yoke:end is managed\.$' "$d/AGENTS.md"
-  assert_grep 'Working rules' "$d/AGENTS.md"
+  assert_grep 'Sentinel rule from the source' "$d/AGENTS.md"
 }
 
 test_adopt_broken_markers_are_a_conflict() {
