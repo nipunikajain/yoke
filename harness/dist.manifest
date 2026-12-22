@@ -1,0 +1,33 @@
+# Distribution allowlist. Only paths listed here ever leave this repository, and only as
+# committed at HEAD (harness/bin/lib-dist.sh reads them with `git archive`). Anything not
+# listed, such as docs/PLAN.md, logs, walkthroughs and verification records, stays here.
+#
+# Columns: path, then what harness/bin/adopt.sh does with it in an existing repository.
+# harness/bin/new-project.sh copies every listed path as is.
+#
+#   own    Yoke-owned file: create if absent, skip if identical, CONFLICT if different
+#   seed   create if absent; if present, leave it alone and print a note
+#   json   additive merge: Yoke hooks and deny rules are added, existing entries are kept
+#   block  append a marked block to an existing file (AGENTS.md only with --agents-block)
+#   skip   never written into an existing repository
+#
+# A directory stands for every committed file under it. docs/decisions.md is seeded from
+# harness/templates/decisions.md by both scripts.
+
+harness                       own
+.agents/skills                own
+.claude/agents                own
+.codex/agents                 own
+.claude/settings.json         json
+.codex/hooks.json             json
+.codex/config.toml            seed
+AGENTS.md                     block
+CLAUDE.md                     seed
+.gitignore                    block
+Makefile                      seed
+docs/cheatsheet.md            seed
+docs/verification/README.md   seed
+experiments/README.md         seed
+experiments/.gitkeep          skip
+README.md                     skip
+LICENSE                       skip

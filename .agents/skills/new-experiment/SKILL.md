@@ -7,7 +7,10 @@ description: >
 argument-hint: "<short-name> [one-line hypothesis]"
 ---
 
-Create `experiments/$(date +%Y-%m)-<short-name>/` from the arguments: $ARGUMENTS
+Create `experiments/YYYY-MM-<short-name>/` (this year and month) from the arguments: $ARGUMENTS
+
+(If the line above shows a literal `$ARGUMENTS`, your tool did not substitute it: take the
+arguments from the user's message.)
 
 Layout (create exactly this, nothing more):
 

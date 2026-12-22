@@ -3,11 +3,15 @@
 # Codex (tool_name "Bash"/"shell"). Reads the hook payload on stdin, exits 2 to block.
 # Blocking reason goes to stderr (shown to the agent).
 set -u
-payload="$(cat)"
-cmd="$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null)"
-[ -z "$cmd" ] && exit 0
-
 deny() { echo "BLOCKED by harness/hooks/block-dangerous.sh: $1" >&2; exit 2; }
+
+# Fail closed: a command that cannot be read cannot be checked.
+payload="$(cat)"
+command -v jq >/dev/null 2>&1 ||
+  deny "jq is not installed, so no command can be checked. Install it (macOS: brew install jq; Debian/Ubuntu: apt install jq)"
+cmd="$(printf '%s' "$payload" | jq -er 'if type == "object" then (.tool_input.command // "" | if type == "array" then join(" ") else tostring end) else error("payload is not an object") end' 2>/dev/null)" ||
+  deny "could not parse the hook payload, so the command was not checked"
+[ -z "$cmd" ] && exit 0
 
 # Destructive filesystem
 echo "$cmd" | grep -Eq '(^|[;&| ])rm[[:space:]]+(-[a-zA-Z]*r[a-zA-Z]*f|-[a-zA-Z]*f[a-zA-Z]*r)[[:space:]]+(/|~|\$HOME|\.\.|\*)([[:space:]]|$)' \

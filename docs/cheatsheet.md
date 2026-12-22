@@ -41,5 +41,6 @@ the docs; check `--help` before relying on them.
 - Edit `AGENTS.md`, never `CLAUDE.md`, for shared rules.
 - Edit a skill once in `.agents/skills/`. Both tools see it.
 - An agent role changes in two places: `.claude/agents/x.md` and `.codex/agents/x.toml`.
-  `make check` confirms both exist; it does not diff their prose.
+  `make check` fails if a role exists for one tool and not the other; it does not diff
+  their prose.
 - Hook scripts change once in `harness/hooks/`. Both configs point at them.

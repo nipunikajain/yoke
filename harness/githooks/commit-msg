@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# git commit-msg hook: the Yoke milestone gate. Installed by `make yoke-setup` when the
+# repository has no other hooks. To use it from your own hook manager, add this line instead:
+#   harness/bin/milestone-check.sh commit-msg "$1" || exit 1
+exec bash "$(git rev-parse --show-toplevel)/harness/bin/milestone-check.sh" commit-msg "$1"

@@ -9,6 +9,9 @@ argument-hint: "[optional note on why you are stopping]"
 
 Write `docs/HANDOFF.md` (overwrite; git keeps history). Reason for handoff: $ARGUMENTS
 
+(If the line above shows a literal `$ARGUMENTS`, your tool did not substitute it: take the
+arguments from the user's message.)
+
 Sections, in this order, each kept short and concrete:
 
 1. **Goal** — the task in one sentence, in the user's words where possible.

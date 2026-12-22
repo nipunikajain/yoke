@@ -11,6 +11,9 @@ argument-hint: "<path to brief or one-line problem statement>"
 
 Brief or problem statement: $ARGUMENTS
 
+(If the line above shows a literal `$ARGUMENTS`, your tool did not substitute it: take the
+arguments from the user's message.)
+
 You are producing two things: a milestone plan the owner can approve, and a documentation set
 the owner can read to understand every line that gets built. The owner's standing risk is
 "you will code me a repository I will not understand". Every choice below serves that.
@@ -19,13 +22,17 @@ Templates for every file are in `templates/` next to this skill. Read them befor
 
 ## Phase 1 — Plan draft (stop for approval before Phase 2)
 
-Write `docs/PLAN.md` from `templates/PLAN.md`. The plan must contain, in order:
+Write `docs/PLAN.md` from `templates/PLAN.md`, keeping its `Status: DRAFT` line. This file is
+the only thing written before approval. (In Claude Code plan mode nothing can be written:
+present the same content as the plan and save it once the owner approves.) The plan must
+contain, in order:
 
 1. **Context.** What exists in the repo now, what the owner asked for in their words, and the
    stated risk. Three short paragraphs at most.
 2. **Review-change ledger.** A table `R-n | change | where it lands`. Empty on the first draft;
    every owner comment on a later draft becomes a row that names the file it changes.
-3. **Milestone table.** Columns: `ID | name | <risk column> | done when`. The risk column is
+3. **Milestone table.** Columns: `ID | Name | <risk column> | Status | Done when`, as in the
+   template. Status is `todo`, `in progress` or `done`, nothing else. The risk column is
    whatever makes a milestone expensive or non-deterministic in this project (LLM calls, paid
    compute, external API, real users). Rules:
    - **Deterministic first.** Everything cheap and testable (environment, data, scoring, gates,
@@ -36,9 +43,8 @@ Write `docs/PLAN.md` from `templates/PLAN.md`. The plan must contain, in order:
      one "first real result".
    - **M0 is time-boxed** (about one hour): docs set, project skeleton, lint and tests green,
      committed. The next milestone starts in the same session.
-   - **Done-when is verifiable** by a command, a file, or a number. It always includes: the
-     walkthrough for that milestone, the regenerated report, updated code pointers in
-     executionflow and the component table in architecture, and a commit.
+   - **Done-when is verifiable** by a command, a file, or a number, and every part of it
+     becomes a row in the claims table (item 8).
    - **Stretch goals** are a separate last milestone, clearly marked.
 4. **Decisions seeded now.** Numbered D-nn entries (format in `templates/decision-entry.md`)
    for everything that is expensive to change later or changes a result. Minimum set:
@@ -53,13 +59,20 @@ Write `docs/PLAN.md` from `templates/PLAN.md`. The plan must contain, in order:
 6. **Pre-registration.** A dated commit of `docs/preregistration.md` (hypotheses with
    falsifiable predictions, correctness rule, scoring decisions, metrics, run counts, tests)
    lands at the end of the last deterministic milestone, before any expensive run.
-7. **M0 work list.** Numbered steps, ending with "commit M0" and "start M1 in the same
-   session". Include a "files touched" table.
-8. **Verification.** Numbered checks the owner can run to confirm M0 is done.
+7. **M0 work list.** Numbered steps, ending with the implementation commit, the verifier's
+   run, the completion commit, and "start M1 in the same session". Include a "files touched"
+   table.
+8. **Claims.** For M0 now, and for each later milestone before its implementation starts:
+   one row per thing that must be true, with a unique ID, a type (`run`, `artifact`, `read`),
+   the evidence level it requires and its acceptance criteria. Prefer `run`. Use `artifact`
+   for anything expensive or non-deterministic, with a recomputation command wherever the
+   result can be recomputed from raw outputs. Use `read` only where nothing can be executed.
+   Add the empty "Claim changes" table.
 
-Then stop. Show the owner the milestone table and the decision list and wait for approval or
-review comments. Fold every comment into the review-change ledger with an R-n id before
-touching anything else.
+Then stop. Show the owner the milestone table, the M0 claims and the decision list, and wait
+for approval or review comments. Fold every comment into the review-change ledger with an
+R-n id before touching anything else. On approval the owner, or you at their instruction,
+changes the status line to `Status: APPROVED by <name> on <date>`.
 
 ## Phase 2 — M0 execution (after approval)
 
@@ -70,21 +83,33 @@ touching anything else.
    if it is not already there.
 3. Create the project skeleton: package dirs with one-docstring modules, `tests/` with one
    smoke test, `config/default.yaml` holding the decided models, seeds, run counts and budget
-   cap, `Makefile` targets `test`, `lint`, `bench` (placeholder), `report` (placeholder).
-4. Rewrite the root `README.md`: what the project is, link to the brief and `docs/README.md`,
-   setup commands, an empty scoreboard table.
+   cap, and `Makefile` targets `test`, `lint`, `bench` (placeholder), `report` (placeholder).
+   Add the targets to the existing `Makefile`, keeping its `include harness/yoke.mk` line and
+   everything else in it. If a target name is already taken, ask instead of replacing it.
+4. Root `README.md`: if it is still the template's, replace it with what the project is, a
+   link to the brief and `docs/README.md`, setup commands and an empty scoreboard table. If
+   the repository already had its own README, do not rewrite it: add a short section with
+   those links and show the owner the diff.
 5. Run `make check`, `make lint`, `make test`. If a toolchain is missing, say so and leave
    setup instructions in the README rather than faking a pass.
-6. Commit with an imperative subject and a body naming the decisions seeded. Never push; the
-   owner pushes.
-7. Add the LOG entry and start M1.
+6. Commit the implementation with an imperative subject and a body naming the decisions
+   seeded. No milestone trailer on this commit. Never push; the owner pushes.
+7. Finish M0 through the milestone flow in `AGENTS.md`, like every later milestone: the
+   `verifier` runs `harness/bin/verify.sh run M0` on that commit, then a completion commit
+   carries the evidence, `docs/walkthroughs/M0-<name>.md`, the LOG entry and the status
+   `done`, with the trailer `Milestone: M0`.
+8. Write the claims for M1 and start it.
 
 ## Rules that apply to every later milestone
 
-- Each milestone ends with: `docs/walkthroughs/MN-<name>.md` following the contract, the
-  regenerated self-contained report, updated executionflow code pointers, updated architecture
-  component table, a LOG entry, a PLAN status update, and a commit.
+- Each milestone's claims are written before its implementation, and it ends through the
+  milestone flow in `AGENTS.md`. The report is regenerated in an implementation commit; the
+  completion commit carries the evidence, `docs/walkthroughs/MN-<name>.md` following the
+  contract, updated executionflow code pointers, the architecture component table, a LOG
+  entry and the PLAN status.
 - Anything that changes a result (a scoring rule, a normalization, a resolution policy)
   becomes a D-nn entry in the same commit, with alternatives rejected.
-- Label evidence honestly: VERIFIED (you ran it) vs INSPECTED (you read it). Never upgrade.
-- Budget: track spend per run; stop and report at 80% of the cap.
+- Label evidence honestly: VERIFIED (executed and validated), RECORDED (an earlier run whose
+  provenance and artifact hashes were checked), INSPECTED (read). Never upgrade one to another.
+- Budget: track spend per run; stop and report at 80% of the cap. Run anything paid once,
+  through `harness/bin/record-run.sh`, and never repeat it just to verify.
