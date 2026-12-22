@@ -2,6 +2,17 @@
 
 Dated journal, newest first, one entry per working session.
 
+## 2026-12-22 — Fix: regression suite failed inside a generated project
+
+- Reported by the owner from first-time-user testing: in a project made with
+  `make new NAME=url-shortener`, `make yoke-test` gave 109 passed, 1 failed
+  (`test_new_project_is_a_clean_committed_repo`).
+- Reproduced at `c00d02e` in a temporary workspace. Root cause in both places: the bootstrap
+  replaced only the template's sentence in `AGENTS.md` and said nothing when it was absent,
+  and the test assumed the repository it runs in is the pristine template.
+- Fix on local branch `fix-downstream-generation`; decision D-12. Not a milestone: no
+  claims, trailer or evidence file.
+
 ## 2026-12-22 — M2 verified and completed
 
 - Owner deleted `harness/hooks/commit-gate.sh`; removal committed as `98da51d`. Suite: 110

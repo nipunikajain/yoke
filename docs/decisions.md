@@ -205,3 +205,33 @@ Template: `.agents/skills/plan-project/templates/decision-entry.md`.
   the line; session start and `yoke-check` warn until then. A fresh clone needs
   `make setup` once, because git does not clone hook configuration.
 - **Where:** `harness/bin/install-githook.sh`, `yoke-setup` in `harness/yoke.mk`.
+
+## D-12 — A generated project is a valid source for the bootstrap  (2026-12-22)
+
+- **Problem:** `new-project.sh` named the project by replacing one sentence of the template's
+  `AGENTS.md`. In a generated project that sentence is already gone, so its own `make new`
+  and its regression suite (which bootstraps from a copy of the repository it runs in)
+  produced a project still carrying the parent's name, without any message. A first-time
+  user saw `make yoke-test` fail in a project they had just created.
+- **Approach:** the description line is recognised in two forms: the template sentence, and
+  the `Project: <name>. (Replace this paragraph.)` line an earlier bootstrap wrote. The
+  first such line is rewritten with the new name. Any other description was written by a person: `AGENTS.md`
+  is copied unchanged and the script prints a note naming the file to edit. Tests that
+  depend on the description, or on recognising the shared rules after adoption, set that
+  content in their fixture instead of assuming the repository under test is the pristine
+  template.
+- **Why:** the harness, its tests and `make new` are all distributed, so the bootstrap runs
+  in generated projects whether or not that is its main use. "(Replace this paragraph.)" is
+  already the visible marker that the description is untouched; no hidden marker or second
+  copy of `AGENTS.md` is needed.
+- **Alternatives rejected:** a canonical `AGENTS.md` under `harness/templates/` (two copies
+  of the shared instructions to keep in step); a hidden marker comment (survives a rewritten
+  description and would then overwrite it); refusing to bootstrap from anything but the
+  template (the distributed gate and flow tests bootstrap too, so the suite could not run
+  downstream); fixing only the test (the script would still mis-name silently).
+- **Tradeoff / known limitation:** a project bootstrapped from a customised project inherits
+  that project's description until someone edits it; the note says so. Other inherited
+  wording is ISS-04.
+- **Where:** `harness/bin/new-project.sh`; `describe_source` and the `test_new_*` tests in
+  `harness/tests/test_new_project.sh`; `mark_source_rules` in
+  `harness/tests/test_adopt.sh`.
