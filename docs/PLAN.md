@@ -55,7 +55,7 @@ The owner creates and pushes tags. Agents never push, publish or tag.
 | ID | Name | Risk | Status | Done when |
 | :- | :- | :- | :- | :- |
 | M1 | Safe installation and existing-repository adoption | No | done (pre-gate) | `make yoke-test` passes; adoption into a populated repo changes none of its content and is a no-op the second time; bootstrap cannot copy untracked files; hooks block when `jq` is missing; walkthrough; committed |
-| M2 | Workflow and instruction correctness, including the milestone gate | No | in progress | The documented flow completes end to end in a scratch project including M0; every H1 bypass and H3 false positive from the audit behaves correctly; PLAN/commit/evidence consistency check passes on this repo; walkthrough; committed |
+| M2 | Workflow and instruction correctness, including the milestone gate | No | done | The documented flow completes end to end in a scratch project including M0; every H1 bypass and H3 false positive from the audit behaves correctly; PLAN/commit/evidence consistency check passes on this repo; walkthrough; committed |
 | M3 | Reliable enforcement and hook behaviour | Codex quota (one capture run, needs approval) | todo | Every audit probe row has its intended outcome; one edit leaves other dirty files byte-identical; no doc calls the safety hook a guarantee; logs hold no command text; walkthrough; committed |
 | M4 | Testing, diagnostics, portability and release readiness | No | todo | CI green on macOS and Ubuntu from a fresh clone; `yoke-doctor` exits non-zero on a broken hook; history audit passes; walkthrough; committed |
 
@@ -219,7 +219,7 @@ Every change to, or removal of, an approved claim row is recorded here in the sa
 
 | Change | Date | Claim | What changed and why | Approved by |
 | :- | :- | :- | :- | :- |
-| CC-1 | 2026-12-15 | M2-C12 | Acceptance criteria reworded, command unchanged. The reviewer pointed out that at the verified commit the audit has nothing to check, so "the audit passes" overstated what the claim proves. The wording now says so and points to the claims that test detection. | Proposed by Claude after review; not yet approved by the owner |
+| CC-1 | 2026-12-15 | M2-C12 | Acceptance criteria reworded, command unchanged. The reviewer pointed out that at the verified commit the audit has nothing to check, so "the audit passes" overstated what the claim proves. The wording now says so and points to the claims that test detection. | Proposed by Claude after review; approved by the owner on 2026-12-22 |
 
 ## M3 — Reliable enforcement and hook behaviour
 

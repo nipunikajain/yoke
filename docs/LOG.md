@@ -2,6 +2,23 @@
 
 Dated journal, newest first, one entry per working session.
 
+## 2026-12-22 — M2 verified and completed
+
+- Owner deleted `harness/hooks/commit-gate.sh`; removal committed as `98da51d`. Suite: 110
+  passed, 0 failed.
+- Owner approved claim change CC-1 and the "Audit exceptions" mechanism, and asked for
+  `make setup`: the milestone gate is now on in this repository.
+- Verifier subagent, `harness/bin/verify.sh run M2` in a temporary clone: "At commit 98da51d
+  on macOS, all twelve M2 `run` claims were independently executed and VERIFIED, all three
+  `read` claims were INSPECTED and hold, and integrity was ok before and after; M2-C12
+  passes but is weak and its wording is inaccurate, and the gate has known gaps that the
+  claims do not cover." Record: `docs/verification/M2.md`.
+- The verifier's own probes found gaps the claims do not cover, recorded as ISS-20 to
+  ISS-24: any non-empty approver passes; statuses other than "done" dodge the trailer rule;
+  a weakened gate script is not detected; M2-C12's wording; untracked files in review.
+- Still open from before: the last five review fixes were not re-reviewed (ISS-14).
+- Linux untested. Codex not run. No paid compute used. `main` not changed or merged.
+
 ## 2026-12-22 — M2 implemented, not yet verified
 
 - Owner's M2 decisions recorded as review changes R16–R20 in `docs/PLAN.md`.
